@@ -1,0 +1,118 @@
+menu "IMU (LSM6DS3 / INAV-style AHRS) Configuration"
+
+    menu "Hardware Wiring (I2C & INT1)"
+        config IMU_I2C_PORT
+            int "I2C controller port number"
+            default 0
+            range 0 0
+
+        config IMU_I2C_SDA_GPIO
+            int "I2C SDA GPIO number"
+            default 8
+            range 0 21
+            help
+                GPIO connected to LSM6DS3 SDA (ESP32-C3 Super Mini default: 8).
+
+        config IMU_I2C_SCL_GPIO
+            int "I2C SCL GPIO number"
+            default 9
+            range 0 21
+            help
+                GPIO connected to LSM6DS3 SCL (ESP32-C3 Super Mini default: 9).
+
+        config IMU_I2C_FREQ_HZ
+            int "I2C bus clock frequency (Hz)"
+            default 400000
+            range 100000 400000
+            help
+                400 kHz Fast Mode is recommended. Lower to 100-200 kHz if long wires or motor EMI cause errors.
+
+        config IMU_I2C_ADDR
+            hex "LSM6DS3 7-bit I2C address"
+            default 0x6B
+            help
+                0x6B when SA0 is pulled high (HW-661 default), 0x6A when SA0 is pulled low.
+
+        config IMU_INT1_GPIO
+            int "LSM6DS3 INT1 (DRDY) GPIO (-1 to disable)"
+            default 7
+            range -1 21
+            help
+                Connect HW-661 INT1 to this GPIO for hardware Data-Ready ISR pacing.
+                Set to -1 to disable INT1. Even when enabled, firmware automatically
+                falls back to polling if the wire is not yet connected.
+    endmenu
+
+    menu "Sensor & Filter Tuning"
+        choice IMU_GYRO_RANGE
+            prompt "Gyroscope full-scale range"
+            default IMU_GYRO_RANGE_500DPS
+            help
+                500 dps gives highest precision (17.5 mdps/LSB) for wheeled robots.
+                2000 dps prevents saturation during aggressive hand/drone rotation.
+
+            config IMU_GYRO_RANGE_500DPS
+                bool "+/- 500 dps (17.50 mdps/LSB)"
+            config IMU_GYRO_RANGE_1000DPS
+                bool "+/- 1000 dps (35.00 mdps/LSB)"
+            config IMU_GYRO_RANGE_2000DPS
+                bool "+/- 2000 dps (70.00 mdps/LSB)"
+        endchoice
+
+        config IMU_GYRO_LPF_HZ
+            int "Gyroscope PT1 LPF cutoff frequency (Hz, 0 = off)"
+            default 25
+            range 0 200
+
+        config IMU_ACC_LPF_HZ
+            int "Accelerometer PT1 LPF cutoff frequency (Hz, 0 = off)"
+            default 15
+            range 0 200
+
+        config IMU_GYRO_CAL_TIME_MS
+            int "Startup gyro calibration window (ms)"
+            default 2000
+            range 500 5000
+
+        config IMU_GYRO_CAL_THRESHOLD_MDPS
+            int "Calibration stillness std-dev threshold (mdps)"
+            default 1500
+            range 100 10000
+            help
+                Maximum allowed per-axis standard deviation (in milli-deg/s) during
+                startup calibration. Equivalent to INAV CALIBRATING_GYRO_MORON_THRESHOLD.
+
+        config IMU_ENABLE_STATIC_ZUPT
+            bool "Enable Static Rest ZUPT (zero yaw drift while stationary)"
+            default y
+            help
+                When the robot is completely motionless, freeze gyro integration and
+                gently adapt gyro bias for thermal drift compensation.
+    endmenu
+
+    menu "AHRS & Telemetry"
+        config IMU_DCM_KP_ACC_X10000
+            int "Mahony Accel Kp (x 10000)"
+            default 5000
+            range 0 50000
+            help
+                Proportional accelerometer horizon correction gain multiplied by 10000.
+                5000 = 0.50 (matches tuned robot response; INAV flight default is 2500 = 0.25).
+
+        config IMU_DCM_KI_ACC_X10000
+            int "Mahony Accel Ki (x 10000)"
+            default 50
+            range 0 5000
+            help
+                Integral accelerometer drift-estimator gain multiplied by 10000.
+                50 = 0.005 (INAV default). Set to 0 to disable integral term.
+
+        config IMU_TELEMETRY_PERIOD_MS
+            int "Telemetry transmit period (ms)"
+            default 30
+            range 10 1000
+            help
+                Interval between telemetry frames sent over USB-Serial-JTAG to visualizer.html.
+    endmenu
+
+endmenu

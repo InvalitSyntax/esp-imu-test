@@ -1,0 +1,12 @@
+# Use built-in USB-Serial-JTAG as console (ESP32-C3 Super Mini has no external UART bridge)
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# 1000 Hz FreeRTOS tick (1 ms resolution) for responsive RTOS timing & timeouts
+CONFIG_FREERTOS_HZ=1000
+
+# Optimize for performance (INAV-style fast float AHRS)
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Clean startup log level
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
